@@ -161,6 +161,44 @@ async with (
         print(f"{agent.name}: {result}\n")
 ```
 
+#### 3\. Python Example: Floo MCP Server
+
+**`02-python-agent-framework-floo-mcp.ipynb`**
+
+This notebook connects an agent to [Floo](https://getfloo.com/docs/guides/mcp), a platform for building and running production web apps (hosting, Postgres, auth, scheduled jobs and storage) through MCP. Because Floo's remote MCP server requires authentication, the sample connects directly with `MCPStreamableHTTPTool` and sends your Floo API key as a Bearer token, instead of using the hosted `get_mcp_tool` helper. Set `FLOO_KEY` in your `.env` file first. Floo offers a 7-day free trial.
+
+```python
+import os
+
+from agent_framework import Agent, MCPStreamableHTTPTool
+from agent_framework.foundry import FoundryChatClient
+from azure.identity import AzureCliCredential
+
+credential = AzureCliCredential()
+client = FoundryChatClient(credential=credential)
+
+mcp_tool = MCPStreamableHTTPTool(
+    name="Floo",
+    url="https://api.getfloo.com/mcp",
+    headers={"Authorization": f"Bearer {os.environ['FLOO_KEY']}"},
+    description="Floo: build and run production web apps with hosting, Postgres, auth, scheduled jobs and storage.",
+    # Floo tools can create and deploy real apps, so require approval
+    approval_mode="always_require",
+)
+
+agent = Agent(
+    client=client,
+    name="FlooAgent",
+    instructions="You are a helpful assistant that can build and run web applications on Floo using the available MCP tools.",
+    tools=[mcp_tool],
+)
+
+async with mcp_tool:
+    result = await agent.run("List my Floo apps and tell me which ones are currently deployed.")
+    # Approve each tool call when prompted; see the notebook for the approval loop
+    print(result.text)
+```
+
 ## A2A (Agent-to-Agent)
 
 While the provided code files focus on the MCP pattern, the A2A pattern is another core concept in building sophisticated multi-agent systems.
